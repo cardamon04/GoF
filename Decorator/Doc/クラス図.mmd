@@ -1,0 +1,85 @@
+﻿classDiagram
+direction LR
+
+%% ===== Application =====
+class ICreateBookingUseCase {
+  <<interface>>
+  +Execute(command: CreateBookingCommand): Result~BookingId~
+}
+
+class CreateBookingUseCaseImpl {
+  -repo: IBookingRepository
+  +Execute(command: CreateBookingCommand): Result~BookingId~
+}
+
+class CreateBookingUseCaseDecorator {
+  <<abstract>>
+  -inner: ICreateBookingUseCase
+  #Next(command: CreateBookingCommand): Result~BookingId~
+  +Execute(command: CreateBookingCommand): Result~BookingId~
+}
+
+class ValidationDecorator
+class AuthorizationDecorator
+class AuditDecorator
+class TransactionDecorator
+
+class CreateBookingCommand {
+  +StudioId: string
+  +UsageDate: DateOnly
+  +TimeSlot: string
+  +RequestedBy: string
+}
+
+%% ===== Domain / Shared =====
+class BookingId {
+  +Value: Guid
+}
+
+class Result~T~ {
+  +IsSuccess: bool
+  +Value: T
+  +Error: AppError
+}
+
+class AppError {
+  +Message: string
+}
+
+%% ===== Ports =====
+class IBookingRepository {
+  <<interface>>
+  +SaveNew(command: CreateBookingCommand): Result~BookingId~
+}
+
+class IAuditLogger {
+  <<interface>>
+  +Info(message: string): void
+  +Warn(message: string): void
+}
+
+class ITransactionManager {
+  <<interface>>
+  +InTransaction(thunk: () => Result~T~): Result~T~
+}
+
+%% ===== Relationships =====
+ICreateBookingUseCase <|.. CreateBookingUseCaseImpl
+ICreateBookingUseCase <|.. CreateBookingUseCaseDecorator
+
+CreateBookingUseCaseDecorator <|-- ValidationDecorator
+CreateBookingUseCaseDecorator <|-- AuthorizationDecorator
+CreateBookingUseCaseDecorator <|-- AuditDecorator
+CreateBookingUseCaseDecorator <|-- TransactionDecorator
+
+CreateBookingUseCaseDecorator *-- ICreateBookingUseCase : inner
+CreateBookingUseCaseImpl --> IBookingRepository : uses
+IBookingRepository --> CreateBookingCommand
+IBookingRepository --> BookingId
+
+TransactionDecorator --> ITransactionManager : uses
+AuditDecorator --> IAuditLogger : uses
+
+ICreateBookingUseCase --> CreateBookingCommand
+ICreateBookingUseCase --> BookingId
+Result~T~ --> AppError

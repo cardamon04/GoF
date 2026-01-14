@@ -1,0 +1,28 @@
+﻿sequenceDiagram
+    participant Client as Program
+    participant Wiring as CreateBookingWiring
+    participant Audit as AuditDecorator
+    participant Tx as TransactionDecorator
+    participant Auth as AuthorizationDecorator
+    participant Val as ValidationDecorator
+    participant Core as CreateBookingUseCaseImpl
+    participant Repo as IBookingRepository
+    participant Logger as IAuditLogger
+
+    Client->>Wiring: Build()
+    Wiring-->>Client: ICreateBookingUseCase
+
+    Client->>Audit: Execute(command)
+    Audit->>Logger: Info("start...")
+    Audit->>Tx: Execute(command)
+    Tx->>Auth: Execute(command)
+    Auth->>Val: Execute(command)
+    Val->>Core: Execute(command)
+    Core->>Repo: SaveNew(command)
+    Repo-->>Core: Result<BookingId>
+    Core-->>Val: Result<BookingId>
+    Val-->>Auth: Result<BookingId>
+    Auth-->>Tx: Result<BookingId>
+    Tx-->>Audit: Result<BookingId>
+    Audit->>Logger: Info("success...")
+    Audit-->>Client: Result<BookingId>
